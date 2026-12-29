@@ -108,11 +108,11 @@ footer{font-size:14px;color:var(--muted);border-top:1px solid var(--line);paddin
 </footer>
 </main>
 <script>
-const PAYPAL_HANDLE = "YassineSkl";
-const PAY_URL = "";
+const PAYPAL_HANDLE = "";
+const PAY_URL = "https://buy.stripe.com/fZuaEYcYW3sefXc9AE5gc00";
 const CONTACT = "";
 const ALLOWED_HOSTS = ["paypal.me","ko-fi.com","buy.stripe.com","donate.stripe.com","buymeacoffee.com","www.buymeacoffee.com"];
-const MAX_C = 100000;
+const MIN_C = 50, MAX_C = 100000;
 
 function payTarget(amountC){
   try{
@@ -167,8 +167,9 @@ function update(){
   }
   status.className = "msg";
   if(send > MAX_C){ status.textContent = "Montant trop élevé pour un envoi ici. Choisis un arrondi plus petit."; off("Envoyer"); return; }
+  if(send < MIN_C){ status.textContent = "Le paiement par carte accepte 0,50 € minimum. Pour une somme plus petite, arrondis à la dizaine ou à la centaine."; off("Minimum 0,50 €"); return; }
   setPay("Envoyer " + eur(send), send);
-  if(payTarget(send)) status.textContent = "Sur la page de paiement, vérifie que le montant est bien " + eur(send) + ".";
+  if(payTarget(send)) status.textContent = "Sur la page de paiement, saisis exactement " + eur(send) + " (le bouton Copier le montant t'aide).";
   pay.dataset.amount = (send/100).toFixed(2).replace(".",",");
 }
 
