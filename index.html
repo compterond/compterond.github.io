@@ -56,6 +56,195 @@ footer{font-size:14px;color:var(--muted);border-top:1px solid var(--line);paddin
 <div class="hero">
   <span class="tag">Relevé · chiffres ronds uniquement</span>
   <h1>Ton solde finit en <em>,00</em> ou il ne finit pas.</h1>
+  <p>Ton compte affiche 1&nbsp;234,97&nbsp;€ ? Ça te gratte. Envoie les 4,97&nbsp;€ qui dépassent, et ton solde tombe sur 1&nbsp;230&nbsp;€, un chiffre rond. Entre ton solde, la page calcule le montant exact.</p>
+</div>
+</header>
+<main class="wrap" style="padding-top:0">
+<section aria-labelledby="calc-title">
+<div class="card">
+  <h2 id="calc-title">Combien envoyer pour arrondir ?</h2>
+  <div class="fields">
+    <label for="balance">Solde de ton compte (€)
+      <input id="balance" inputmode="decimal" autocomplete="off" value="1234,97" aria-describedby="example-note">
+    </label>
+    <label for="step">Arrondir à
+      <select id="step">
+        <option value="1">l'euro</option>
+        <option value="10" selected>la dizaine d'euros</option>
+        <option value="100">la centaine d'euros</option>
+        <option value="1000">le millier d'euros</option>
+      </select>
+    </label>
+  </div>
+  <p id="example-note" class="msg">1&nbsp;234,97&nbsp;€ est un exemple. Remplace-le par ton solde. Rien n'est enregistré, le calcul reste dans ton navigateur.</p>
+  <dl class="ledger" aria-live="polite">
+    <dt>Solde actuel</dt><dd id="out-before">1 234,97 €</dd>
+    <dt>À envoyer</dt><dd id="out-send" class="send">4,97 €</dd>
+    <dt>Solde après envoi</dt><dd id="out-after">1 230,00 €</dd>
+  </dl>
+  <p id="status" class="msg"></p>
+  <div class="actions">
+    <a id="pay" class="btn" href="#" target="_blank" rel="noopener noreferrer">Envoyer 4,97 €</a>
+    <button id="copy" type="button" class="btn ghost">Copier le montant</button>
+  </div>
+</div>
+</section>
+<section aria-labelledby="rules-title">
+<div class="rules">
+  <h2 id="rules-title">Les règles, sans détour</h2>
+  <ul>
+    <li><strong>C'est une blague.</strong> Tu paies pour le plaisir d'un solde rond. Tu ne reçois rien d'autre en échange.</li>
+    <li><strong>Ce n'est pas un don à une association.</strong> L'argent va à un particulier, étudiant. Aucun reçu fiscal n'est délivré.</li>
+    <li><strong>Pas de remboursement.</strong> Vérifie le montant avant de valider.</li>
+    <li><strong>Les frais de paiement existent.</strong> Sur quelques centimes, le prestataire de paiement garde une part. Pour que ton envoi arrive vraiment, arrondis à l'euro ou plus.</li>
+    <li><strong>Un seul bénéficiaire.</strong> Le paiement ne peut partir que vers le compte du propriétaire de la page, jamais vers un autre. Si tu vois ce site ailleurs que sur le lien que je poste, ne paie pas.</li>
+    <li><strong>Rien n'est stocké ici.</strong> Ton solde ne quitte pas ta page. Le paiement se fait chez le prestataire, pas sur ce site.</li>
+  </ul>
+</div>
+</section>
+<footer>
+<span>Compte rond est tenu par un particulier (Yassine). Aucun cookie, aucun traceur, aucune donnée collectée.</span>
+<span id="contact"></span>
+</footer>
+</main>
+<script>
+const PAYPAL_HANDLE = "YassineSkl";
+const PAY_URL = "";
+const CONTACT = "";
+const ALLOWED_HOSTS = ["paypal.me","ko-fi.com","buy.stripe.com","donate.stripe.com","buymeacoffee.com","www.buymeacoffee.com"];
+const MIN_C = 100, MAX_C = 100000;
+
+function payTarget(amountC){
+  try{
+    if(/^[A-Za-z0-9]{3,30}$/.test(PAYPAL_HANDLE)) return "https://www.paypal.com/paypalme/" + PAYPAL_HANDLE + "/" + (amountC/100).toFixed(2) + "EUR";
+    if(PAY_URL){
+      const u = new URL(PAY_URL);
+      if(u.protocol !== "https:" || u.username || u.password) return null;
+      const h = u.hostname.toLowerCase();
+      if(!ALLOWED_HOSTS.includes(h)) return null;
+      return u.href;
+    }
+  }catch(_){}
+  return null;
+}
+
+const $ = id => document.getElementById(id);
+const eur = c => (c/100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2}) + "\u00a0€";
+
+function parseCents(raw){
+  const s = String(raw).replace(/[\s\u00a0€]/g,"").replace(",",".");
+  if(!/^-?\d+(\.\d{1,2})?$/.test(s)) return null;
+  return Math.round(parseFloat(s)*100);
+}
+
+function update(){
+  const bal = parseCents($("balance").value);
+  const stepC = parseInt($("step").value,10)*100;
+  const pay = $("pay"), status = $("status"), copy = $("copy");
+  const setPay = (label, amount) => {
+    pay.textContent = label;
+    const t = payTarget(amount);
+    if(!t){ pay.setAttribute("aria-disabled","true"); pay.href="#"; status.textContent="Le paiement n'est pas encore ouvert sur ce site."; status.className="msg"; return; }
+    pay.removeAttribute("aria-disabled"); pay.href = t;
+  };
+  const off = (label) => { pay.textContent = label; pay.setAttribute("aria-disabled","true"); pay.href="#"; copy.disabled = true; };
+  copy.disabled = false;
+
+  if(bal === null){
+    $("out-before").textContent = "—"; $("out-send").textContent = "—"; $("out-after").textContent = "—";
+    status.textContent = "Entre un montant valide, par exemple 1234,97."; status.className="msg"; off("Envoyer"); return;
+  }
+  if(bal < 0){
+    $("out-before").textContent = eur(bal); $("out-send").textContent = "—"; $("out-after").textContent = "—";
+    status.textContent = "Ton compte est à découvert : ici, on arrondit seulement les soldes positifs."; status.className="msg"; off("Envoyer"); return;
+  }
+  const send = bal % stepC;
+  $("out-before").textContent = eur(bal);
+  $("out-send").textContent = eur(send);
+  $("out-after").textContent = eur(bal - send);
+  if(send === 0){
+    status.textContent = "Ton solde est déjà rond. Rien à envoyer."; status.className="msg ok"; off("Déjà rond"); copy.disabled = true; return;
+  }
+  status.className = "msg";
+  if(send > MAX_C){ status.textContent = "Montant trop élevé pour un envoi ici. Choisis un arrondi plus petit."; off("Envoyer"); return; }
+  if(send < MIN_C){ status.textContent = "Moins de 1 € : les frais de paiement dépasseraient le montant. Arrondis plutôt à la dizaine pour envoyer une somme utile."; off("Minimum 1 €"); return; }
+  setPay("Envoyer " + eur(send), send);
+  if(payTarget(send)) status.textContent = "Sur la page de paiement, vérifie que le montant est bien " + eur(send) + ".";
+  pay.dataset.amount = (send/100).toFixed(2).replace(".",",");
+}
+
+$("pay").addEventListener("click", e => { if($("pay").getAttribute("aria-disabled")==="true") e.preventDefault(); });
+$("copy").addEventListener("click", async () => {
+  const v = $("pay").dataset.amount; if(!v) return;
+  try{ await navigator.clipboard.writeText(v); $("status").textContent = "Montant copié : " + v + " €"; }
+  catch(_){ $("status").textContent = "Copie impossible ici. Montant : " + v + " €"; }
+});
+$("balance").addEventListener("input", update);
+$("step").addEventListener("change", update);
+if(CONTACT){ $("contact").textContent = "Contact : " + CONTACT; }
+Object.freeze(ALLOWED_HOSTS);
+update();
+</script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compte rond</title>
+<meta name="description" content="Entre le solde de ton compte et découvre combien envoyer pour qu'il tombe sur un chiffre rond.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<style>
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --ink:#14202b; --muted:#566574; --line:#d3dae1; --accent:#c8381d; --accent-ink:#ffffff; --ok:#1d6b4a;
+  --font-display:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  --font-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1720;--surface:#17222d;--ink:#e8eef3;--muted:#9aaab8;--line:#2a3846;--accent:#ff6a4d;--accent-ink:#1a0a06;--ok:#59c79a;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.55;font-size:17px}
+h1,h2{text-wrap:balance;margin:0}
+.wrap{max-width:720px;margin:0 auto;padding:40px 16px 56px;display:flex;flex-direction:column;gap:28px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{display:flex;flex-direction:column;gap:14px}
+.tag{font-family:var(--font-display);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hero h1{font-family:var(--font-display);font-weight:600;font-size:clamp(34px,7vw,56px);line-height:1.05;letter-spacing:-.02em}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{margin:0;font-size:19px;max-width:56ch;color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:20px}
+.card h2{font-family:var(--font-display);font-size:18px;font-weight:600}
+.fields{display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:560px){.fields{grid-template-columns:1.2fr 1fr}}
+label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:500}
+input,select{font:inherit;font-family:var(--font-display);font-size:20px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;width:100%;min-width:0}
+select{font-size:17px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ledger{display:grid;grid-template-columns:1fr auto;gap:10px 16px;font-family:var(--font-display);font-variant-numeric:tabular-nums;border-top:1px solid var(--line);padding-top:18px}
+.ledger dt{color:var(--muted);font-size:15px}
+.ledger dd{margin:0;text-align:right;font-size:20px;white-space:nowrap}
+.ledger .send{color:var(--accent);font-weight:600;font-size:30px}
+.msg{margin:0;font-size:15px;color:var(--muted)}
+.msg.ok{color:var(--ok);font-weight:500}
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{font:inherit;font-weight:600;font-size:18px;border:0;border-radius:8px;padding:14px 22px;background:var(--accent);color:var(--accent-ink);cursor:pointer;text-decoration:none;display:inline-block}
+.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-size:16px;padding:12px 18px}
+.rules{display:flex;flex-direction:column;gap:14px}
+.rules h2{font-family:var(--font-display);font-size:18px;font-weight:600}
+.rules ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px;color:var(--ink)}
+.rules li{max-width:62ch}
+footer{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:18px;display:flex;flex-direction:column;gap:6px}
+</style>
+</head>
+<body>
+<header class="wrap" style="padding-bottom:0">
+<div class="hero">
+  <span class="tag">Relevé · chiffres ronds uniquement</span>
+  <h1>Ton solde finit en <em>,00</em> ou il ne finit pas.</h1>
   <p>Ton compte affiche 1&nbsp;234,97&nbsp;€ ? Ça te gratte. Envoie les 97&nbsp;centimes qui dépassent, et ton solde tombe sur un chiffre rond. Entre ton solde, la page calcule le montant exact.</p>
 </div>
 </header>
