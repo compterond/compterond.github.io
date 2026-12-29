@@ -56,7 +56,7 @@ footer{font-size:14px;color:var(--muted);border-top:1px solid var(--line);paddin
 <div class="hero">
   <span class="tag">Relevé · chiffres ronds uniquement</span>
   <h1>Ton solde finit en <em>,00</em> ou il ne finit pas.</h1>
-  <p>Ton compte affiche 1&nbsp;234,97&nbsp;€ ? Ça te gratte. Envoie les 4,97&nbsp;€ qui dépassent, et ton solde tombe sur 1&nbsp;230&nbsp;€, un chiffre rond. Entre ton solde, la page calcule le montant exact.</p>
+  <p>Ton compte affiche 1&nbsp;234,97&nbsp;€ ? Ça te gratte. Envoie les 97&nbsp;centimes qui dépassent, et ton solde tombe sur 1&nbsp;234&nbsp;€, un chiffre rond. Entre ton solde, la page calcule le montant exact.</p>
 </div>
 </header>
 <main class="wrap" style="padding-top:0">
@@ -69,8 +69,8 @@ footer{font-size:14px;color:var(--muted);border-top:1px solid var(--line);paddin
     </label>
     <label for="step">Arrondir à
       <select id="step">
-        <option value="1">l'euro</option>
-        <option value="10" selected>la dizaine d'euros</option>
+        <option value="1" selected>l'euro</option>
+        <option value="10">la dizaine d'euros</option>
         <option value="100">la centaine d'euros</option>
         <option value="1000">le millier d'euros</option>
       </select>
@@ -79,12 +79,12 @@ footer{font-size:14px;color:var(--muted);border-top:1px solid var(--line);paddin
   <p id="example-note" class="msg">1&nbsp;234,97&nbsp;€ est un exemple. Remplace-le par ton solde. Rien n'est enregistré, le calcul reste dans ton navigateur.</p>
   <dl class="ledger" aria-live="polite">
     <dt>Solde actuel</dt><dd id="out-before">1 234,97 €</dd>
-    <dt>À envoyer</dt><dd id="out-send" class="send">4,97 €</dd>
-    <dt>Solde après envoi</dt><dd id="out-after">1 230,00 €</dd>
+    <dt>À envoyer</dt><dd id="out-send" class="send">0,97 €</dd>
+    <dt>Solde après envoi</dt><dd id="out-after">1 234,00 €</dd>
   </dl>
   <p id="status" class="msg"></p>
   <div class="actions">
-    <a id="pay" class="btn" href="#" target="_blank" rel="noopener noreferrer">Envoyer 4,97 €</a>
+    <a id="pay" class="btn" href="#" target="_blank" rel="noopener noreferrer">Envoyer 0,97 €</a>
     <button id="copy" type="button" class="btn ghost">Copier le montant</button>
   </div>
 </div>
